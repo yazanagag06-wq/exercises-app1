@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>برنامج التمارين المنزلي</title>
+<style>
+:root{--bg:#f6f7f9;--c:#fff;--t:#1d2733;--m:#5b6673;--p:#0f766e;--pt:#fff;--b:#dde2e8}
+@media(prefers-color-scheme:dark){:root{--bg:#12171c;--c:#1b232b;--t:#e8edf2;--m:#9aa7b4;--p:#2dd4bf;--pt:#062a27;--b:#2b3640}}
+body{margin:0;font-family:system-ui,'Segoe UI',Tahoma,sans-serif;background:var(--bg);color:var(--t);line-height:1.6}
+#app:empty::before{content:'جارٍ تحميل البرنامج…';display:block;padding:24px;text-align:center;color:var(--m)}
+#app{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:1.3rem}h2{font-size:1.1rem;margin-top:28px}
+.card{background:var(--c);border:1px solid var(--b);border-radius:12px;padding:14px;margin:10px 0}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+input,textarea{width:100%;box-sizing:border-box;padding:10px;margin:6px 0;border:1px solid var(--b);border-radius:8px;background:var(--c);color:var(--t);font:inherit}
+button,.btn{background:var(--p);color:var(--pt);border:0;border-radius:8px;padding:10px 16px;font:inherit;cursor:pointer;text-decoration:none;display:inline-block}
+button.s{background:transparent;color:var(--t);border:1px solid var(--b)}
+.fig{width:140px;height:168px;color:var(--p);display:block;margin:6px auto}
+.dose{font-weight:700;color:var(--p)}.note{color:var(--m)}
+.proof{max-width:100%;border-radius:8px;margin:8px 0}
+.ex{display:flex;gap:8px;align-items:center;background:var(--c);border:1px solid var(--b);border-radius:8px;padding:6px 10px;margin:4px 0}
+.ex span{flex:1}.ex input[type=checkbox]{width:auto;margin:0}.ex input.d{width:34%;margin:0}
+</style></head>
+<body><div id="app">جارٍ التحميل…</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SB_URL='https://eyglpttvugnsuajtinhd.supabase.co',SB_KEY='sb_publishable_abf5SM3rBZ0r_dhtK5mKNg_j2uAkMku';
+const PAY='حوّل 200 جنيه عبر InstaPay إلى الرقم: 01008552327 ثم ارفع صورة التحويل هنا.';
+const app=document.getElementById('app');
+if(typeof supabase==='undefined' || typeof supabase.createClient!=='function'){app.textContent='تعذر تحميل مكتبة الاتصال بقاعدة البيانات. تأكد من اتصال الإنترنت ثم أعد تحميل الصفحة.';throw new Error('Supabase SDK unavailable')}
+onerror=m=>{app.textContent='حدث خطأ: '+m};
+addEventListener('unhandledrejection',e=>{app.textContent='حدث خطأ: '+((e.reason&&e.reason.message)||e.reason)});
+const sb=supabase.createClient(SB_URL,SB_KEY);
+const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a))x.startsWith('on')?e[x]=v:e.setAttribute(x,v);k.flat().filter(c=>c!=null&&c!==false).forEach(c=>e.append(c));return e};
+const link=t=>location.href.split('#')[0]+'#/p/'+t,copy=t=>navigator.clipboard.writeText(t).then(()=>alert('تم النسخ'));
+const ST={awaiting_payment:'في انتظار الدفع',pending_review:'بانتظار مراجعتك',active:'مفعّل',rejected:'مرفوض'};
+
+/* Animated stick figures: each pose = head,neck,pelvis,shL,shR,elL,elR,haL,haR,hpL,hpR,knL,knR,ftL,ftR (x,y) */
+const K='head neck pelvis shL shR elL elR haL haR hpL hpR knL knR ftL ftR'.split(' ');
+const P={
+st:[50,14,50,26,50,62,38,28,62,28,34,44,66,44,33,58,67,58,44,62,56,62,44,88,56,88,44,112,56,112],
+lr:[50,14,50,26,50,62,38,28,62,28,24,29,76,29,10,30,90,30,44,62,56,62,44,88,56,88,44,112,56,112],
+sq:[50,28,50,40,50,74,38,42,62,42,36,56,64,56,40,66,60,66,44,74,56,74,38,92,62,92,44,112,56,112],
+cr:[50,8,50,20,50,56,38,22,62,22,34,38,66,38,33,52,67,52,44,56,56,56,44,84,56,84,44,106,56,106],
+gd:[8,102,16,102,50,102,22,102,22,102,34,102,34,102,46,102,46,102,50,102,50,102,68,78,68,78,78,102,78,102],
+gu:[8,102,16,102,50,84,22,102,22,102,34,102,34,102,46,102,46,102,50,84,50,84,70,72,70,72,78,102,78,102]};
+const A={'mini squat':['st','sq'],'lateral raise':['st','lr'],'calf raise':['st','cr'],'high-rep calf raise':['st','cr'],'glute bridge':['gd','gu']};
+function fig(name){
+ const[a,b]=A[name.toLowerCase()],N='http://www.w3.org/2000/svg',s=document.createElementNS(N,'svg');
+ s.setAttribute('viewBox','0 0 100 120');s.setAttribute('class','fig');
+ s.innerHTML='<path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle r="6" fill="none" stroke="currentColor" stroke-width="3"/>';
+ const pa=s.firstChild,hc=s.lastChild;
+ (function f(t){
+  if(!s.isConnected)return;
+  const k=(1-Math.cos(t/1100))/2,q=P[a].map((v,i)=>v+(P[b][i]-v)*k),g=n=>q[2*K.indexOf(n)]+' '+q[2*K.indexOf(n)+1];
+  hc.setAttribute('cx',q[0]);hc.setAttribute('cy',q[1]);
+  pa.setAttribute('d',`M${g('neck')}L${g('pelvis')}M${g('shL')}L${g('shR')}M${g('shL')}L${g('elL')}L${g('haL')}M${g('shR')}L${g('elR')}L${g('haR')}M${g('hpL')}L${g('hpR')}M${g('hpL')}L${g('knL')}L${g('ftL')}M${g('hpR')}L${g('knR')}L${g('ftR')}`);
+  requestAnimationFrame(f);
+ })(0);
+ return s;
+}
+
+/* Patient page: #/p/<token> */
+async function patient(t){
+ app.replaceChildren(h('p',{},'جارٍ التحميل…'));
+ const{data:p}=await sb.rpc('get_program',{p_token:t});
+ if(!p)return app.replaceChildren(h('p',{},'الرابط غير صحيح.'));
+ const top=h('h1',{},'برنامج التمارين — '+p.patient_name);
+ if(p.status==='active')return app.replaceChildren(top,p.note?h('p',{class:'note'},p.note):'',...p.items.map(i=>h('div',{class:'card'},
+  h('b',{},i.name),h('div',{class:'note'},i.region),A[i.name.toLowerCase()]?fig(i.name):'',
+  h('div',{class:'dose'},i.dose||''),h('p',{},i.how_to||''),
+  i.video_url?h('a',{href:i.video_url,target:'_blank',rel:'noopener'},'شاهد الفيديو على يوتيوب'):'')));
+ if(p.status==='pending_review')return app.replaceChildren(top,h('p',{},'تم استلام صورة التحويل، بانتظار التأكيد.'),h('button',{onclick:()=>patient(t)},'تحديث'));
+ const f=h('input',{type:'file',accept:'image/*'});
+ app.replaceChildren(top,p.status==='rejected'?h('p',{},'لم يتم تأكيد الدفع. ارفع صورة التحويل مرة أخرى.'):'',h('p',{},PAY),f,
+  h('button',{onclick:async()=>{
+   const x=f.files[0];if(!x)return alert('اختر صورة التحويل');
+   const path=t+'-'+Date.now()+'.'+(x.name.split('.').pop()||'jpg'),{error}=await sb.storage.from('proofs').upload(path,x);
+   if(error)return alert('فشل رفع الصورة، حاول مرة أخرى');
+   await sb.rpc('submit_proof',{p_token:t,p_path:path});patient(t);
+  }},'إرسال'));
+}
+
+/* Admin page */
+function login(){
+ const e=h('input',{type:'email',placeholder:'الإيميل'}),p=h('input',{type:'password',placeholder:'كلمة السر'});
+ app.replaceChildren(h('h1',{},'دخول'),e,p,h('button',{onclick:async()=>{
+  const{error}=await sb.auth.signInWithPassword({email:e.value,password:p.value});
+  error?alert('بيانات الدخول غير صحيحة'):admin();}},'دخول'));
+}
+async function setS(id,s){await sb.from('programs').update({status:s}).eq('id',id);admin()}
+async function admin(){
+ const{data:{session}}=await sb.auth.getSession();if(!session)return login();
+ const[{data:ex,error:exError},{data:pr,error:prError}]=await Promise.all([sb.from('exercises').select('*').order('id'),sb.from('programs').select('*').order('created_at',{ascending:false}).limit(50)]);
+  if(exError||prError){app.replaceChildren(h('p',{class:'card'},'تعذر تحميل بيانات لوحة التحكم. راجع إعدادات Supabase وصلاحيات قاعدة البيانات ثم أعد المحاولة.'));return}
+ const pend=h('div'),list=h('div');
+ for(const p of pr){
+  if(p.status==='pending_review'){
+   const{data:u}=await sb.storage.from('proofs').createSignedUrl(p.proof_path,600);
+   pend.append(h('div',{class:'card'},h('b',{},p.patient_name),u?h('img',{src:u.signedUrl,class:'proof'}):'',
+    h('div',{class:'row'},h('button',{onclick:()=>setS(p.id,'active')},'OK'),h('button',{class:'s',onclick:()=>setS(p.id,'rejected')},'Not OK'))));
+  }
+  list.append(h('div',{class:'card row'},h('span',{},p.patient_name+' — '+ST[p.status]),h('button',{class:'s',onclick:()=>copy(link(p.token))},'نسخ الرابط')));
+ }
+ const nm=h('input',{placeholder:'اسم المريض'}),nt=h('textarea',{placeholder:'ملاحظة للمريض (اختياري)'}),q=h('input',{placeholder:'ابحث عن تمرين أو منطقة…'}),res=h('div');
+ const rows=ex.map(e=>{const c=h('input',{type:'checkbox'}),d=h('input',{value:e.default_dose||'',class:'d'});return{e,c,d,r:h('label',{class:'ex'},c,h('span',{},e.name+' · '+e.region),d)}});
+ q.oninput=()=>rows.forEach(x=>x.r.style.display=(x.e.name+x.e.region).toLowerCase().includes(q.value.toLowerCase())?'':'none');
+ const save=h('button',{onclick:async()=>{
+  const sel=rows.filter(x=>x.c.checked);if(!nm.value||!sel.length)return alert('اكتب اسم المريض واختر تمارين');
+  const{data:p,error}=await sb.from('programs').insert({patient_name:nm.value,note:nt.value}).select().single();if(error)return alert(error.message);
+  await sb.from('program_items').insert(sel.map((x,i)=>({program_id:p.id,exercise_id:x.e.id,dose:x.d.value,position:i})));
+  const L=link(p.token);
+  res.replaceChildren(h('p',{},L),h('button',{onclick:()=>copy(L)},'نسخ الرابط'),' ',h('a',{href:'https://wa.me/?text='+encodeURIComponent('برنامج التمارين الخاص بك: '+L),target:'_blank',rel:'noopener',class:'btn'},'إرسال واتساب'));
+ }},'حفظ وإنشاء الرابط');
+ app.replaceChildren(h('div',{class:'row'},h('h1',{},'لوحة التحكم'),h('button',{class:'s',onclick:async()=>{await sb.auth.signOut();admin()}},'خروج')),
+  h('h2',{},'مراجعة الدفع'),pend,h('h2',{},'برنامج جديد'),nm,nt,q,...rows.map(x=>x.r),save,res,h('h2',{},'البرامج'),list);
+}
+
+const route=()=>{const m=location.hash.match(/^#\/p\/(.+)$/);m?patient(m[1]):admin()};
+addEventListener('hashchange',route);route();
+</script></body></html>
